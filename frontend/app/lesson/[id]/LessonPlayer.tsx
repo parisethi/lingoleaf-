@@ -1,4 +1,5 @@
 "use client";
+import Sprout from "@/components/Sprout";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ExerciseView from "@/components/ExerciseView";
@@ -73,6 +74,7 @@ export default function LessonPlayer() {
   if (xp)
     return (
       <main className={screen}>
+        import Sprout from "@/components/Sprout";
         <h1 className="animate-bounce text-4xl font-bold text-amber-500">Lesson complete!</h1>
         <p className="text-2xl">+{xp} XP</p>
         <button className={button} onClick={() => (window.location.href = "/")}>CONTINUE</button>
@@ -82,6 +84,7 @@ export default function LessonPlayer() {
   if (error === "Out of hearts" || (hearts === 0 && !result))
     return (
       <main className={screen}>
+        import Sprout from "@/components/Sprout";
         <h1 className="text-3xl font-bold">You ran out of hearts</h1>
         <button className={button} disabled={busy} onClick={refill}>REFILL HEARTS</button>
       </main>

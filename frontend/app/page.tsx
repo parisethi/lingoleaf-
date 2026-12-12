@@ -57,7 +57,7 @@ export default function Home() {
               style={{ width: `${Math.min(100, (me.today_xp / me.daily_goal) * 100)}%` }} />
           </div>
         </div>
-
+import Sprout from "@/components/Sprout";
         {units.map((unit, u) => (
           <section key={unit.id}>
             <div className="rounded-2xl bg-emerald-500 p-5 text-white">
