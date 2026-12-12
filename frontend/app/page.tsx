@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { get, post } from "@/lib/api";
 import Nav from "@/components/Nav";
 import Sprout from "@/components/Sprout";
+import Toast from "@/components/Toast";
+import SidePanel from "@/components/SidePanel";
 
 type Me = { hearts: number; gems: number; streak: number; total_xp: number; today_xp: number; daily_goal: number };
 type Skill = { id: number; title: string; status: "completed" | "available" | "locked"; done: number; total: number; lesson_id: number | null };
@@ -21,6 +23,8 @@ export default function Home() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [error, setError] = useState("");
 
+  const [toast, setToast] = useState("");
+
   async function load() {
     try {
       setMe(await get<Me>("/me"));
@@ -32,15 +36,29 @@ export default function Home() {
 
   useEffect(() => { load(); }, []);
 
+  // hide the toast after 2.5 seconds
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 2500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   async function refill() {
-    await post("/hearts/refill");
-    await load();
+    if (me?.hearts === 5) return setToast("Your hearts are already full");
+    try {
+      await post("/hearts/refill");
+      await load();
+      setToast("Hearts refilled!");
+    } catch {
+      setToast("Couldn't refill hearts. Try again.");
+    }
   }
 
   if (!me) return <main className="p-8">{error || "Loading…"}</main>;
 
   return (
-    <main className="min-h-screen bg-white pb-24 text-gray-800 lg:pl-56">
+    <main className="min-h-screen bg-white pb-24 text-gray-800 lg:pl-56 xl:pr-80">
+      <Toast message={toast} />
       <header className="sticky top-0 z-10 border-b-2 bg-white p-4">
         <div className="mx-auto flex max-w-xl justify-between font-bold">
           <span className="text-emerald-600">🍃 LingoLeaf</span>
@@ -52,7 +70,7 @@ export default function Home() {
       </header>
 
       <div className="mx-auto max-w-xl space-y-8 p-4">
-        <div className="rounded-2xl border-2 p-4">
+        <div className="rounded-2xl border-2 p-4 xl:hidden">
           <p className="mb-2 font-bold">Daily goal: {me.today_xp} / {me.daily_goal} XP</p>
           <div className="h-3 rounded-full bg-gray-200">
             <div className="h-3 rounded-full bg-amber-400"
@@ -76,7 +94,8 @@ export default function Home() {
                   <div className="rounded-full p-2"
                     style={{ background: `conic-gradient(#fbbf24 ${(skill.done / skill.total) * 360}deg, #e5e7eb 0deg)` }}>
                     <a href={skill.lesson_id ? `/lesson/${skill.lesson_id}` : undefined}
-                      className={`flex h-20 w-20 items-center justify-center rounded-full border-b-8 text-3xl text-white active:border-b-0 ${COLORS[skill.status]}`}>
+                      onClick={() => { if (!skill.lesson_id) setToast("Finish the skill above to unlock this"); }}
+                      className={`flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-b-8 text-3xl text-white active:border-b-0 ${COLORS[skill.status]}`}>
                       {ICONS[skill.status]}
                     </a>
                   </div>
@@ -87,6 +106,7 @@ export default function Home() {
           </section>
         ))}
       </div>
+      <SidePanel todayXp={me.today_xp} goal={me.daily_goal} />
       <Nav />
     </main>
   );
