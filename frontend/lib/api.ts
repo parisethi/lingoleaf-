@@ -19,3 +19,8 @@ export async function post<T>(path: string, body?: object): Promise<T> {
   if (!res.ok) throw new Error(json.detail ?? "Request failed");
   return json;
 }
+export async function get<T>(path: string): Promise<T> {
+  const res = await fetch(BASE + path, { cache: "no-store" });
+  if (!res.ok) throw new Error("Request failed");
+  return res.json();
+}

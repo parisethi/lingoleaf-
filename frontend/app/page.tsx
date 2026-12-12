@@ -1,11 +1,88 @@
+"use client";
+import { useEffect, useState } from "react";
+import { get, post } from "@/lib/api";
+
+type Me = { hearts: number; gems: number; streak: number; total_xp: number; today_xp: number; daily_goal: number };
+type Skill = { id: number; title: string; status: "completed" | "available" | "locked"; done: number; total: number; lesson_id: number | null };
+type Unit = { id: number; title: string; skills: Skill[] };
+
+const OFFSETS = [0, 60, 0, -60]; // makes the path zigzag
+const COLORS = {
+  completed: "border-amber-600 bg-amber-400",
+  available: "border-emerald-700 bg-emerald-500",
+  locked: "border-gray-300 bg-gray-200",
+};
+const ICONS = { completed: "👑", available: "★", locked: "🔒" };
+
 export default function Home() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [error, setError] = useState("");
+
+  async function load() {
+    try {
+      setMe(await get<Me>("/me"));
+      setUnits(await get<Unit[]>("/path"));
+    } catch {
+      setError("Can't reach the server. Is the backend running?");
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+
+  async function refill() {
+    await post("/hearts/refill");
+    await load();
+  }
+
+  if (!me) return <main className="p-8">{error || "Loading…"}</main>;
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white">
-      <h1 className="text-4xl font-bold text-emerald-600">LingoLeaf</h1>
-      <p className="text-gray-500">Learn a little every day.</p>
-      <button className="rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-10 py-3 font-bold text-white active:translate-y-1 active:border-b-0">
-        START
-      </button>
+    <main className="min-h-screen bg-white pb-16 text-gray-800">
+      <header className="sticky top-0 z-10 border-b-2 bg-white p-4">
+        <div className="mx-auto flex max-w-xl justify-between font-bold">
+          <span className="text-emerald-600">🍃 LingoLeaf</span>
+          <span className="text-orange-500">🔥 {me.streak}</span>
+          <span className="text-amber-500">⚡ {me.total_xp}</span>
+          <span className="text-sky-500">💎 {me.gems}</span>
+          <button className="text-rose-500" onClick={refill} title="Refill hearts">♥ {me.hearts}</button>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-xl space-y-8 p-4">
+        <div className="rounded-2xl border-2 p-4">
+          <p className="mb-2 font-bold">Daily goal: {me.today_xp} / {me.daily_goal} XP</p>
+          <div className="h-3 rounded-full bg-gray-200">
+            <div className="h-3 rounded-full bg-amber-400"
+              style={{ width: `${Math.min(100, (me.today_xp / me.daily_goal) * 100)}%` }} />
+          </div>
+        </div>
+
+        {units.map((unit, u) => (
+          <section key={unit.id}>
+            <div className="rounded-2xl bg-emerald-500 p-5 text-white">
+              <p className="text-sm font-bold opacity-80">UNIT {u + 1}</p>
+              <h2 className="text-xl font-bold">{unit.title}</h2>
+            </div>
+
+            <div className="flex flex-col items-center gap-6 py-8">
+              {unit.skills.map((skill, i) => (
+                <div key={skill.id} className="flex flex-col items-center gap-2"
+                  style={{ transform: `translateX(${OFFSETS[i % OFFSETS.length]}px)` }}>
+                  <div className="rounded-full p-2"
+                    style={{ background: `conic-gradient(#fbbf24 ${(skill.done / skill.total) * 360}deg, #e5e7eb 0deg)` }}>
+                    <a href={skill.lesson_id ? `/lesson/${skill.lesson_id}` : undefined}
+                      className={`flex h-20 w-20 items-center justify-center rounded-full border-b-8 text-3xl text-white active:border-b-0 ${COLORS[skill.status]}`}>
+                      {ICONS[skill.status]}
+                    </a>
+                  </div>
+                  <p className="font-bold text-gray-600">{skill.title}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </main>
   );
 }
