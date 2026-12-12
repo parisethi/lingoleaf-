@@ -8,8 +8,11 @@ export const metadata: Metadata = { title: "LingoLeaf" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={nunito.variable}>
-      <body>{children}</body>
+    <html lang="en" className={nunito.variable} suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: 'try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}' }} />
+        {children}
+      </body>
     </html>
   );
 }

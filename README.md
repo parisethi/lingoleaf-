@@ -47,3 +47,8 @@ the rules for hearts, XP, streaks and unlocking.
 - Gems are mocked; one language (Spanish) is seeded.
 - One heart regenerates every 30 minutes; refill is free.
 - The free host resets SQLite data on restart or spin-down.
+## Features added
+- Practice mode (POST /practice/attempts) restores one heart and never costs hearts.
+- Timed challenge at /lesson/timed: a practice lesson with a 90-second timer enforced in the browser.
+- Settings page with pronunciation audio (browser text-to-speech) and dark mode.
+- To test streaks, set the DAY_OFFSET environment variable before starting the backend.

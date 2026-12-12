@@ -7,7 +7,17 @@ const SOON = ["Speaking exercises", "Super subscription", "Friends", "More langu
 
 export default function Settings() {
   const [sound, setSound] = useState(true);
-  useEffect(() => setSound(soundOn()), []);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setSound(soundOn());
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  function toggleDark() {
+    document.documentElement.classList.toggle("dark", !dark);
+    try { localStorage.setItem("theme", dark ? "light" : "dark"); } catch {}
+    setDark(!dark);
+  }
 
   function toggle() {
     saveSound(!sound);
@@ -22,6 +32,11 @@ export default function Settings() {
           className="flex w-full justify-between rounded-2xl border-2 border-b-4 p-4 font-bold">
           <span>Pronunciation audio</span>
           <span className={sound ? "text-emerald-600" : "text-gray-400"}>{sound ? "On" : "Off"}</span>
+        </button>
+        <button role="switch" aria-checked={dark} onClick={toggleDark}
+          className="flex w-full justify-between rounded-2xl border-2 border-b-4 p-4 font-bold">
+          <span>Dark mode</span>
+          <span className={dark ? "text-emerald-600" : "text-gray-400"}>{dark ? "On" : "Off"}</span>
         </button>
         {SOON.map((item) => (
           <div key={item} className="flex justify-between rounded-2xl border-2 p-4 font-bold text-gray-400">

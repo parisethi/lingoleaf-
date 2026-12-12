@@ -80,6 +80,10 @@ export default function Home() {
 
         <div className="flex justify-center"><Sprout /></div>
 
+        <a href="/lesson/timed" className="block rounded-2xl border-2 border-b-4 p-4 text-center font-bold text-sky-500">
+          ⏱ Timed challenge: 5 questions in 90 seconds
+        </a>
+
         {units.map((unit, u) => (
           <section key={unit.id}>
             <div className="rounded-2xl bg-emerald-500 p-5 text-white">

@@ -26,3 +26,14 @@ body {
 @layer base {
   *, ::before, ::after { border-color: var(--color-gray-200); }
 }
+
+/* Dark mode: unlayered rules win over Tailwind's utility classes */
+html.dark { color-scheme: dark; }
+.dark body, .dark .bg-white { background: #131f24; }
+.dark .text-gray-800, .dark .text-gray-600 { color: #f1f7fb; }
+/* redefining this colour also softens card borders and empty progress bars */
+html.dark { --color-gray-200: #37464f; }
+.dark .bg-emerald-100 { background: #1e3a2f; }
+.dark .bg-rose-100 { background: #44262b; }
+.dark .bg-sky-100 { background: #1c3a4d; }
+.dark .bg-amber-50 { background: #3a321c; }

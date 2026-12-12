@@ -1,7 +1,8 @@
 "use client";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Confetti from "@/components/Confetti";
+import Countdown from "@/components/Countdown";
 import ExerciseView from "@/components/ExerciseView";
 import Modal from "@/components/Modal";
 import Sprout from "@/components/Sprout";
@@ -17,7 +18,10 @@ const goHome = () => (window.location.href = "/");
 
 export default function LessonPlayer() {
   const { id } = useParams<{ id: string }>();
-  const isPractice = id === "practice";
+  // A timed challenge is a practice lesson with a clock
+  const isTimed = id === "timed";
+  const isPractice = isTimed || id === "practice";
+  const [timeUp, setTimeUp] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [queue, setQueue] = useState<Exercise[]>([]);
   const [total, setTotal] = useState(0);
@@ -79,6 +83,8 @@ export default function LessonPlayer() {
   // Practice never costs hearts, so it can't run out
   const outOfHearts = !isPractice && (error === "Out of hearts" || (hearts === 0 && !result));
 
+  const endTime = useCallback(() => setTimeUp(true), []);
+
   const heartsModal = (
     <Modal>
       <Sprout />
@@ -105,6 +111,7 @@ export default function LessonPlayer() {
           <div className="h-4 rounded-full bg-emerald-500 transition-all"
             style={{ width: `${((total - queue.length + (summary ? 1 : 0)) / total) * 100}%` }} />
         </div>
+        {isTimed && !summary && <Countdown seconds={90} onEnd={endTime} />}
         <span className="font-bold text-rose-500">♥ {hearts}</span>
       </div>
 
@@ -143,6 +150,15 @@ export default function LessonPlayer() {
           <p className="text-2xl font-bold">{isPractice ? "♥ Well done!" : `⚡ +${summary.xp} XP`}</p>
           <p className="font-bold text-orange-500">🔥 {summary.streak} day streak</p>
           <button className={button} onClick={goHome}>CONTINUE</button>
+        </Modal>
+      )}
+
+      {timeUp && !summary && (
+        <Modal>
+          <Sprout />
+          <h2 className="text-2xl font-bold">Time's up!</h2>
+          <button className={button} onClick={() => window.location.reload()}>TRY AGAIN</button>
+          <button className="font-bold text-gray-400" onClick={goHome}>END CHALLENGE</button>
         </Modal>
       )}
 
