@@ -22,3 +22,7 @@ body {
   .animate-pop, .animate-bob, .animate-slide-up, .animate-shake { animation: none; }
   .confetti { display: none; }
 }
+
+@layer base {
+  *, ::before, ::after { border-color: var(--color-gray-200); }
+}
