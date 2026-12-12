@@ -1,3 +1,4 @@
+import os
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -6,17 +7,17 @@ import logic
 from deps import get_db, get_user
 from lessons import router
 from models import Course, SkillProgress, User
-
+from social import router as social_router
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+        allow_origins=["http://localhost:3000", os.getenv("FRONTEND_URL", "http://localhost:3000")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.include_router(router)
-
+app.include_router(social_router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
