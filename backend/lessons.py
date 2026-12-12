@@ -1,3 +1,4 @@
+import random
 import unicodedata
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -24,9 +25,13 @@ def normalise(text):
     return " ".join(text.split())
 
 
-def can_start(db, user, lesson):
+def progress_map(db, user):
     rows = db.query(SkillProgress).filter_by(user_id=user.id)
-    done = {row.skill_id: row.lessons_completed for row in rows}
+    return {row.skill_id: row.lessons_completed for row in rows}
+
+
+def can_start(db, user, lesson):
+    done = progress_map(db, user)
     for unit in db.query(Course).first().units:
         for skill in unit.skills:
             if skill.id == lesson.skill_id:
@@ -43,18 +48,8 @@ def get_attempt(db, user, attempt_id):
     return attempt
 
 
-@router.post("/lessons/{lesson_id}/attempts")
-def start_lesson(lesson_id: int, db: Session = Depends(get_db), user: User = Depends(get_user)):
-    lesson = db.get(Lesson, lesson_id)
-    if lesson is None:
-        raise HTTPException(404, "Lesson not found")
-    if not can_start(db, user, lesson):
-        raise HTTPException(403, "Lesson is locked")
-    logic.refresh_hearts(user)
-    if user.hearts == 0:
-        raise HTTPException(403, "Out of hearts")
-
-    attempt = LessonAttempt(user_id=user.id, lesson_id=lesson.id)
+def new_attempt(db, user, lesson, status):
+    attempt = LessonAttempt(user_id=user.id, lesson_id=lesson.id, status=status)
     db.add(attempt)
     db.commit()
     return {
@@ -67,6 +62,29 @@ def start_lesson(lesson_id: int, db: Session = Depends(get_db), user: User = Dep
     }
 
 
+@router.post("/lessons/{lesson_id}/attempts")
+def start_lesson(lesson_id: int, db: Session = Depends(get_db), user: User = Depends(get_user)):
+    lesson = db.get(Lesson, lesson_id)
+    if lesson is None:
+        raise HTTPException(404, "Lesson not found")
+    if not can_start(db, user, lesson):
+        raise HTTPException(403, "Lesson is locked")
+    logic.refresh_hearts(user)
+    if user.hearts == 0:
+        raise HTTPException(403, "Out of hearts")
+    return new_attempt(db, user, lesson, "in_progress")
+
+
+@router.post("/practice/attempts")
+def start_practice(db: Session = Depends(get_db), user: User = Depends(get_user)):
+    logic.refresh_hearts(user)
+    done = progress_map(db, user)
+    lessons = db.query(Lesson).order_by(Lesson.id).all()
+    finished = [l for l in lessons if l.position <= done.get(l.skill_id, 0)]
+    lesson = random.choice(finished or lessons[:1])
+    return new_attempt(db, user, lesson, "practice")
+
+
 @router.post("/attempts/{attempt_id}/answers")
 def check_answer(attempt_id: int, body: Answer, db: Session = Depends(get_db), user: User = Depends(get_user)):
     attempt = get_attempt(db, user, attempt_id)
@@ -74,7 +92,8 @@ def check_answer(attempt_id: int, body: Answer, db: Session = Depends(get_db), u
     if exercise is None or exercise.lesson_id != attempt.lesson_id:
         raise HTTPException(400, "Exercise is not in this lesson")
     logic.refresh_hearts(user)
-    if attempt.status != "in_progress" or user.hearts == 0:
+    practice = attempt.status == "practice"
+    if attempt.status not in ("in_progress", "practice") or (user.hearts == 0 and not practice):
         raise HTTPException(403, "Cannot answer right now")
 
     if exercise.type == "match_pairs":
@@ -87,10 +106,11 @@ def check_answer(attempt_id: int, body: Answer, db: Session = Depends(get_db), u
             # Assign a new list so SQLAlchemy notices the change
             attempt.correct_ids = attempt.correct_ids + [exercise.id]
     else:
-        if user.hearts == logic.MAX_HEARTS:
-            user.hearts_updated_at = logic.now()  # start the refill timer
-        user.hearts -= 1
         attempt.mistakes += 1
+        if not practice:
+            if user.hearts == logic.MAX_HEARTS:
+                user.hearts_updated_at = logic.now()  # start the refill timer
+            user.hearts -= 1
 
     db.commit()
     return {"correct": correct, "answer": exercise.answer, "hearts": user.hearts}
@@ -100,31 +120,37 @@ def check_answer(attempt_id: int, body: Answer, db: Session = Depends(get_db), u
 def complete(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(get_user)):
     attempt = get_attempt(db, user, attempt_id)
     lesson = db.get(Lesson, attempt.lesson_id)
-    xp = 15 if attempt.mistakes == 0 else 10
+    practice = attempt.status in ("practice", "practice_done")
+    xp = 0 if practice else (15 if attempt.mistakes == 0 else 10)
 
-    if attempt.status != "completed":  # never award XP twice
+    if attempt.status in ("in_progress", "practice"):  # never reward twice
         if len(attempt.correct_ids) < len(lesson.exercises):
             raise HTTPException(400, "Lesson is not finished")
 
-        today = logic.now().date()
-        if user.last_active_date != today:
-            user.streak = logic.current_streak(user) + 1
-            user.last_active_date = today
+        if practice:
+            logic.refresh_hearts(user)
+            user.hearts = min(logic.MAX_HEARTS, user.hearts + 1)
+            attempt.status = "practice_done"
+        else:
+            today = logic.now().date()
+            if user.last_active_date != today:
+                user.streak = logic.current_streak(user) + 1
+                user.last_active_date = today
 
-        progress = db.query(SkillProgress).filter_by(
-            user_id=user.id, skill_id=lesson.skill_id
-        ).first()
-        if progress is None:
-            progress = SkillProgress(user_id=user.id, skill_id=lesson.skill_id, lessons_completed=0)
-            db.add(progress)
-        if lesson.position == progress.lessons_completed + 1:
-            progress.lessons_completed += 1
+            progress = db.query(SkillProgress).filter_by(
+                user_id=user.id, skill_id=lesson.skill_id
+            ).first()
+            if progress is None:
+                progress = SkillProgress(user_id=user.id, skill_id=lesson.skill_id, lessons_completed=0)
+                db.add(progress)
+            if lesson.position == progress.lessons_completed + 1:
+                progress.lessons_completed += 1
 
-        db.add(XPEvent(user_id=user.id, amount=xp, created_at=logic.now()))
-        attempt.status = "completed"
+            db.add(XPEvent(user_id=user.id, amount=xp, created_at=logic.now()))
+            attempt.status = "completed"
         db.commit()
 
-    return {"xp": xp, "streak": user.streak, "mistakes": attempt.mistakes}
+    return {"xp": xp, "streak": logic.current_streak(user), "mistakes": attempt.mistakes}
 
 
 @router.post("/hearts/refill")

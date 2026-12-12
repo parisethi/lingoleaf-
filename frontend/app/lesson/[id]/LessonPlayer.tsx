@@ -15,6 +15,7 @@ const goHome = () => (window.location.href = "/");
 
 export default function LessonPlayer() {
   const { id } = useParams<{ id: string }>();
+  const isPractice = id === "practice";
   const [attempt, setAttempt] = useState(0);
   const [queue, setQueue] = useState<Exercise[]>([]);
   const [total, setTotal] = useState(0);
@@ -36,7 +37,8 @@ export default function LessonPlayer() {
   }
 
   const start = () => run(async () => {
-    const data = await post<Start>(`/lessons/${id}/attempts`);
+    const path = isPractice ? "/practice/attempts" : `/lessons/${id}/attempts`;
+    const data = await post<Start>(path);
     setAttempt(data.attempt_id);
     setHearts(data.hearts);
     setQueue(data.exercises);
@@ -72,14 +74,16 @@ export default function LessonPlayer() {
     if (!attempt) await start();
   });
 
-  const outOfHearts = error === "Out of hearts" || (hearts === 0 && !result);
+  // Practice never costs hearts, so it can't run out
+  const outOfHearts = !isPractice && (error === "Out of hearts" || (hearts === 0 && !result));
 
   const heartsModal = (
     <Modal>
       <Sprout />
       <h2 className="text-2xl font-bold">You ran out of hearts</h2>
-      <p className="text-gray-500">Refill to keep learning.</p>
+      <p className="text-gray-500">Refill or practice to keep learning.</p>
       <button className={button} disabled={busy} onClick={refill}>REFILL HEARTS</button>
+      <a href="/lesson/practice" className="font-bold text-sky-500">PRACTICE TO EARN A HEART</a>
       <button className="font-bold text-gray-400" onClick={goHome}>END LESSON</button>
     </Modal>
   );
@@ -107,31 +111,3 @@ export default function LessonPlayer() {
         <ExerciseView key={turn} exercise={queue[0]} onChange={setAnswer} />
         {error && <p className="text-rose-600">{error}</p>}
       </section>
-
-      <footer className={`border-t-2 p-6 ${result ? (result.correct ? "animate-pop bg-emerald-100" : "animate-pop bg-rose-100") : ""}`}>
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
-          <div className="font-bold">
-            {result && (result.correct ? "Great job!" : `Correct answer: ${
-              result.answer.value ?? Object.entries(result.answer.pairs!).map((p) => p.join(" = ")).join(", ")
-            }`)}
-          </div>
-          <button className={button} disabled={busy || (!result && !answer)} onClick={result ? next : check}>
-            {result ? "CONTINUE" : "CHECK"}
-          </button>
-        </div>
-      </footer>
-
-      {summary && (
-        <Modal>
-          <Sprout />
-          <h2 className="text-3xl font-bold text-amber-500">Lesson complete!</h2>
-          <p className="text-2xl font-bold">⚡ +{summary.xp} XP</p>
-          <p className="font-bold text-orange-500">🔥 {summary.streak} day streak</p>
-          <button className={button} onClick={goHome}>CONTINUE</button>
-        </Modal>
-      )}
-
-      {outOfHearts && heartsModal}
-    </main>
-  );
-}
