@@ -111,3 +111,33 @@ export default function LessonPlayer() {
         <ExerciseView key={turn} exercise={queue[0]} onChange={setAnswer} />
         {error && <p className="text-rose-600">{error}</p>}
       </section>
+
+      <footer className={`border-t-2 p-6 ${result ? (result.correct ? "animate-pop bg-emerald-100" : "animate-pop bg-rose-100") : ""}`}>
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
+          <div className="font-bold">
+            {result && (result.correct ? "Great job!" : `Correct answer: ${
+              result.answer.value ?? Object.entries(result.answer.pairs!).map((p) => p.join(" = ")).join(", ")
+            }`)}
+          </div>
+          <button className={button} disabled={busy || (!result && !answer)} onClick={result ? next : check}>
+            {result ? "CONTINUE" : "CHECK"}
+          </button>
+        </div>
+      </footer>
+
+      {summary && (
+        <Modal>
+          <Sprout />
+          <h2 className="text-3xl font-bold text-amber-500">
+            {isPractice ? "Practice complete!" : "Lesson complete!"}
+          </h2>
+          <p className="text-2xl font-bold">{isPractice ? "♥ Well done!" : `⚡ +${summary.xp} XP`}</p>
+          <p className="font-bold text-orange-500">🔥 {summary.streak} day streak</p>
+          <button className={button} onClick={goHome}>CONTINUE</button>
+        </Modal>
+      )}
+
+      {outOfHearts && heartsModal}
+    </main>
+  );
+}
