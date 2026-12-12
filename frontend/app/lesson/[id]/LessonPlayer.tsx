@@ -1,10 +1,12 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import Confetti from "@/components/Confetti";
 import ExerciseView from "@/components/ExerciseView";
 import Modal from "@/components/Modal";
 import Sprout from "@/components/Sprout";
 import { Answer, Exercise, post } from "@/lib/api";
+import { speak } from "@/lib/speak";
 
 type Start = { attempt_id: number; hearts: number; exercises: Exercise[] };
 type Result = { correct: boolean; hearts: number; answer: Answer };
@@ -106,13 +108,19 @@ export default function LessonPlayer() {
         <span className="font-bold text-rose-500">♥ {hearts}</span>
       </div>
 
-      <section className="mx-auto w-full max-w-2xl flex-1 space-y-8 p-6">
+      <section className={`mx-auto w-full max-w-2xl flex-1 space-y-8 p-6 ${result && !result.correct ? "animate-shake" : ""}`}>
         <h1 className="text-2xl font-bold">{queue[0].prompt}</h1>
+        {queue[0].type === "word_bank" && (
+          <button className="rounded-2xl border-b-4 border-sky-600 bg-sky-500 px-4 py-2 text-xl text-white"
+            aria-label="Hear the sentence" onClick={() => speak(queue[0].prompt.replace("Translate: ", ""))}>
+            🔊
+          </button>
+        )}
         <ExerciseView key={turn} exercise={queue[0]} onChange={setAnswer} />
         {error && <p className="text-rose-600">{error}</p>}
       </section>
 
-      <footer className={`border-t-2 p-6 ${result ? (result.correct ? "animate-pop bg-emerald-100" : "animate-pop bg-rose-100") : ""}`}>
+      <footer className={`border-t-2 p-6 ${result ? (result.correct ? "animate-slide-up bg-emerald-100" : "animate-slide-up bg-rose-100") : ""}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           <div className="font-bold">
             {result && (result.correct ? "Great job!" : `Correct answer: ${
@@ -125,6 +133,7 @@ export default function LessonPlayer() {
         </div>
       </footer>
 
+      {summary && <Confetti />}
       {summary && (
         <Modal>
           <Sprout />

@@ -10,3 +10,15 @@ body {
 
 .animate-pop { animation: pop 0.25s ease-out; }
 .animate-bob { animation: bob 2s ease-in-out infinite; }
+@keyframes slide-up { from { transform: translateY(100%); } }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+
+.animate-slide-up { animation: slide-up 0.25s ease-out; }
+.animate-shake { animation: shake 0.4s; }
+.confetti { animation: fall 2.2s ease-in forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop, .animate-bob, .animate-slide-up, .animate-shake { animation: none; }
+  .confetti { display: none; }
+}

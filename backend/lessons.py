@@ -25,13 +25,8 @@ def normalise(text):
     return " ".join(text.split())
 
 
-def progress_map(db, user):
-    rows = db.query(SkillProgress).filter_by(user_id=user.id)
-    return {row.skill_id: row.lessons_completed for row in rows}
-
-
 def can_start(db, user, lesson):
-    done = progress_map(db, user)
+    done = logic.progress_map(db, user.id)
     for unit in db.query(Course).first().units:
         for skill in unit.skills:
             if skill.id == lesson.skill_id:
@@ -78,7 +73,7 @@ def start_lesson(lesson_id: int, db: Session = Depends(get_db), user: User = Dep
 @router.post("/practice/attempts")
 def start_practice(db: Session = Depends(get_db), user: User = Depends(get_user)):
     logic.refresh_hearts(user)
-    done = progress_map(db, user)
+    done = logic.progress_map(db, user.id)
     lessons = db.query(Lesson).order_by(Lesson.id).all()
     finished = [l for l in lessons if l.position <= done.get(l.skill_id, 0)]
     lesson = random.choice(finished or lessons[:1])

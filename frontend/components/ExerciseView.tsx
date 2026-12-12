@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Answer, Exercise } from "@/lib/api";
+import { speak } from "@/lib/speak";
 
 type Props = { exercise: Exercise; onChange: (a: Answer | null) => void };
 
@@ -44,6 +45,16 @@ export default function ExerciseView({ exercise, onChange }: Props) {
   }
 
   if (type === "match_pairs") {
+    // Tapping a matched word removes its pair so it can be chosen again
+    const select = (word: string) => {
+      speak(word);
+      setLeft(word);
+      if (!pairs[word]) return;
+      const next = { ...pairs };
+      delete next[word];
+      setPairs(next);
+      onChange(null);
+    };
     const match = (right: string) => {
       if (!left) return;
       const next = { ...pairs, [left]: right };
@@ -55,7 +66,7 @@ export default function ExerciseView({ exercise, onChange }: Props) {
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-3">
           {data.left!.map((w) => (
-            <button key={w} className={tile(left === w)} onClick={() => setLeft(w)}>
+            <button key={w} className={tile(left === w)} onClick={() => select(w)}>
               {w} {pairs[w] && `→ ${pairs[w]}`}
             </button>
           ))}
@@ -77,7 +88,7 @@ export default function ExerciseView({ exercise, onChange }: Props) {
       <div className="grid grid-cols-2 gap-3">
         {data.choices!.map((c) => (
           <button key={c} className={tile(choice === c)}
-            onClick={() => { setChoice(c); onChange({ value: c }); }}>{c}</button>
+            onClick={() => { speak(c); setChoice(c); onChange({ value: c }); }}>{c}</button>
         ))}
       </div>
     </div>

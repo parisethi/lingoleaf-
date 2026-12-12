@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 
 from sqlalchemy import func, select
 
-from models import XPEvent
+from models import SkillProgress, XPEvent
 
 MAX_HEARTS = 5
 HEART_REFILL_TIME = timedelta(minutes=30)
@@ -39,3 +39,7 @@ def total_xp(db, user_id, since=datetime.min):
 
 def today_xp(db, user_id):
     return total_xp(db, user_id, datetime.combine(now().date(), time.min))
+
+def progress_map(db, user_id):
+    rows = db.query(SkillProgress).filter_by(user_id=user_id)
+    return {row.skill_id: row.lessons_completed for row in rows}

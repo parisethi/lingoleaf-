@@ -7,6 +7,7 @@ export default function Nav() {
       <a href="/lesson/practice">{"\u{1F4AA}"} Practice</a>
       <Link href="/leaderboard">{"\u{1F3C6}"} Leaders</Link>
       <Link href="/profile">{"\u{1F464}"} Profile</Link>
+      <Link href="/settings">{"\u{2699}\u{FE0F}"} Settings</Link>
     </nav>
   );
 }
