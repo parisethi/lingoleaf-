@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { get, post } from "@/lib/api";
+import Nav from "@/components/Nav";
+import Sprout from "@/components/Sprout";
 
 type Me = { hearts: number; gems: number; streak: number; total_xp: number; today_xp: number; daily_goal: number };
 type Skill = { id: number; title: string; status: "completed" | "available" | "locked"; done: number; total: number; lesson_id: number | null };
@@ -38,7 +40,7 @@ export default function Home() {
   if (!me) return <main className="p-8">{error || "Loading…"}</main>;
 
   return (
-    <main className="min-h-screen bg-white pb-16 text-gray-800">
+    <main className="min-h-screen bg-white pb-24 text-gray-800 lg:pl-56">
       <header className="sticky top-0 z-10 border-b-2 bg-white p-4">
         <div className="mx-auto flex max-w-xl justify-between font-bold">
           <span className="text-emerald-600">🍃 LingoLeaf</span>
@@ -57,7 +59,9 @@ export default function Home() {
               style={{ width: `${Math.min(100, (me.today_xp / me.daily_goal) * 100)}%` }} />
           </div>
         </div>
-import Sprout from "@/components/Sprout";
+
+        <div className="flex justify-center"><Sprout /></div>
+
         {units.map((unit, u) => (
           <section key={unit.id}>
             <div className="rounded-2xl bg-emerald-500 p-5 text-white">
@@ -83,6 +87,7 @@ import Sprout from "@/components/Sprout";
           </section>
         ))}
       </div>
+      <Nav />
     </main>
   );
 }
