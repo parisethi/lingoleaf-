@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
+import { get, post } from "@/lib/api";
 import Nav from "@/components/Nav";
 import Sprout from "@/components/Sprout";
-import { get, post } from "@/lib/api";
+import Toast from "@/components/Toast";
 
 type Me = { hearts: number; gems: number; streak: number; total_xp: number; today_xp: number; daily_goal: number };
 type Skill = { id: number; title: string; status: "completed" | "available" | "locked"; done: number; total: number; lesson_id: number | null };
 type Unit = { id: number; title: string; skills: Skill[] };
 
-const OFFSETS = [0, 60, 0, -60];
+const OFFSETS = [0, 60, 0, -60]; // makes the path zigzag
 const COLORS = {
   completed: "border-amber-600 bg-amber-400",
   available: "border-emerald-700 bg-emerald-500",
@@ -20,6 +21,7 @@ export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
 
   async function load() {
     try {
@@ -32,15 +34,29 @@ export default function Home() {
 
   useEffect(() => { load(); }, []);
 
+  // hide the toast after 2.5 seconds
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 2500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   async function refill() {
-    await post("/hearts/refill");
-    await load();
+    if (me?.hearts === 5) return setToast("Your hearts are already full");
+    try {
+      await post("/hearts/refill");
+      await load();
+      setToast("Hearts refilled!");
+    } catch {
+      setToast("Couldn't refill hearts. Try again.");
+    }
   }
 
   if (!me) return <main className="p-8">{error || "Loading…"}</main>;
 
   return (
     <main className="min-h-screen bg-white pb-24 text-gray-800 lg:pl-56">
+      <Toast message={toast} />
       <header className="sticky top-0 z-10 border-b-2 bg-white p-4">
         <div className="mx-auto flex max-w-xl justify-between font-bold">
           <span className="text-emerald-600">🍃 LingoLeaf</span>
@@ -76,7 +92,8 @@ export default function Home() {
                   <div className="rounded-full p-2"
                     style={{ background: `conic-gradient(#fbbf24 ${(skill.done / skill.total) * 360}deg, #e5e7eb 0deg)` }}>
                     <a href={skill.lesson_id ? `/lesson/${skill.lesson_id}` : undefined}
-                      className={`flex h-20 w-20 items-center justify-center rounded-full border-b-8 text-3xl text-white active:border-b-0 ${COLORS[skill.status]}`}>
+                      onClick={() => { if (!skill.lesson_id) setToast("Finish the skill above to unlock this"); }}
+                      className={`flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-b-8 text-3xl text-white active:border-b-0 ${COLORS[skill.status]}`}>
                       {ICONS[skill.status]}
                     </a>
                   </div>
